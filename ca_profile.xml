@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommunityApplications>
+  <Profile>Otogakure by f3bandit: a mostly offline music player for Unraid that plays the music on your server on your Sonos speakers from its own web page, with no Sonos app, account or streaming service. For help, open an issue on GitHub.</Profile>
+  <Icon>https://raw.githubusercontent.com/f3bandit/unraid-otogakure/main/icon.svg</Icon>
+  <WebPage>https://github.com/f3bandit/unraid-otogakure</WebPage>
+</CommunityApplications>
