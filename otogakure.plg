@@ -1,0 +1,55 @@
+<?xml version='1.0' standalone='yes'?>
+<!DOCTYPE PLUGIN [
+<!ENTITY name      "otogakure">
+<!ENTITY author    "f3bandit">
+<!ENTITY version   "2026.12.15">
+<!ENTITY github    "f3bandit/unraid-otogakure">
+<!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/otogakure.plg">
+<!ENTITY pkgURL    "https://github.com/&github;/releases/download/&version;/&name;-&version;.txz">
+<!ENTITY pkgSHA    "ddb8bc2dc77e86cb6852f3fd22decee2558ccd4fa72f3b7fbc6d7a47750a533e">
+<!ENTITY pkg       "/boot/config/plugins/&name;">
+]>
+<PLUGIN name="&name;" author="&author;" version="&version;" min="7.0.0" pluginURL="&pluginURL;" support="https://github.com/&github;/issues">
+
+<CHANGES>
+### 2026.12.15
+- First release: plays the music on your NAS on your Sonos speakers from its own web page (HTTPS with
+  Unraid's certificate), through the speakers' own queue and music library as the Sonos app does.
+- Profiles (each person's own music folder and playlists), playlists, search and filters (genre, year range).
+- Hi-res FLAC is converted during the music scan to what Sonos plays (24-bit/48 kHz); files are never changed.
+- Missing years and genres are looked up on MusicBrainz and kept in Otogakure's own data.
+- Tools for a voice assistant; Phosphor theme; Unraid settings page with profiles and a folder picker.
+</CHANGES>
+
+<FILE Name="&pkg;/&name;-&version;.txz" Run="upgradepkg --install-new">
+<URL>&pkgURL;</URL>
+<SHA256>&pkgSHA;</SHA256>
+</FILE>
+
+<FILE Run="/bin/bash">
+<INLINE>
+mkdir -p &pkg;
+chmod 700 &pkg;
+[ -f &pkg;/&name;.cfg ] &amp;&amp; chmod 600 &pkg;/&name;.cfg
+find &pkg; -maxdepth 1 -name '&name;-*.txz' ! -name '&name;-&version;.txz' -delete
+php /usr/local/emhttp/plugins/&name;/include/icon.php
+if grep -q '^SERVICE="disable"' &pkg;/&name;.cfg 2>/dev/null; then
+  echo "Otogakure &version; installed (not started: turned off in its settings)."
+else
+  /usr/local/emhttp/plugins/&name;/scripts/rc.otogakure restart
+  echo "Otogakure &version; installed. Settings: Settings, Utilities, Otogakure."
+fi
+</INLINE>
+</FILE>
+
+<FILE Run="/bin/bash" Method="remove">
+<INLINE>
+/usr/local/emhttp/plugins/&name;/scripts/rc.otogakure stop 2>/dev/null
+removepkg &name;-&version; 2>/dev/null
+rm -rf /usr/local/emhttp/plugins/&name;
+rm -f &pkg;/&name;-*.txz
+echo "Otogakure removed. Its settings stay in &pkg; and its index in appdata/otogakure."
+</INLINE>
+</FILE>
+
+</PLUGIN>

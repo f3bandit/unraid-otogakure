@@ -1,0 +1,35 @@
+#!/bin/bash
+# Otogakure service: start | stop | restart | reload | status
+# Copyright (C) 2026 f3bandit. MIT License.
+bin=/usr/local/emhttp/plugins/otogakure/bin/otogakure
+log=/var/log/otogakure.log
+
+pids() { pgrep -f "^$bin\$" ; }
+
+case "$1" in
+  start)
+    if [ -n "$(pids)" ]; then echo "Otogakure is already running"; exit 0; fi
+    nohup "$bin" >>"$log" 2>&1 </dev/null &
+    sleep 1
+    if [ -n "$(pids)" ]; then echo "Otogakure started"; else echo "Otogakure did not start; see $log"; exit 1; fi
+    ;;
+  stop)
+    pkill -f "^$bin\$"
+    for _ in 1 2 3 4 5; do [ -z "$(pids)" ] && break; sleep 1; done
+    [ -n "$(pids)" ] && pkill -9 -f "^$bin\$"
+    echo "Otogakure stopped"
+    ;;
+  restart)
+    "$0" stop >/dev/null
+    "$0" start
+    ;;
+  reload)
+    if [ -n "$(pids)" ]; then pkill -HUP -f "^$bin\$"; echo "settings reloaded"; else "$0" start; fi
+    ;;
+  status)
+    if [ -n "$(pids)" ]; then echo running; else echo stopped; exit 1; fi
+    ;;
+  *)
+    echo "usage: $0 start|stop|restart|reload|status"; exit 2
+    ;;
+esac

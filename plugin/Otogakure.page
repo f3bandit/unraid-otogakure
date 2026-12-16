@@ -1,0 +1,142 @@
+Menu="Utilities"
+Title="Otogakure"
+Icon="otogakure.png"
+---
+<?php
+/* Otogakure: Unraid settings page. Everything Otogakure needs can be set and fixed here, so its own
+ * web page can never lock you out.
+ * Copyright (C) 2026 f3bandit. MIT License. */
+require_once '/usr/local/emhttp/plugins/otogakure/include/icon.php';
+otogakure_icon();
+$oto = @parse_ini_file('/usr/local/emhttp/plugins/otogakure/default.cfg') ?: [];
+if (is_file('/boot/config/plugins/otogakure/otogakure.cfg'))
+  $oto = array_merge($oto, @parse_ini_file('/boot/config/plugins/otogakure/otogakure.cfg', false, INI_SCANNER_RAW) ?: []);
+$h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES);
+?>
+<link type="text/css" rel="stylesheet" href="<?autov('/webGui/styles/jquery.filetree.css')?>">
+<script src="<?autov('/webGui/javascript/jquery.filetree.js')?>" charset="utf-8"></script>
+<style>
+#oto-prof td{padding:4px 8px 4px 0;vertical-align:top}#oto-prof input.name{width:160px}#oto-prof input.folder{width:380px}
+#oto-prof .fileTree{width:380px;max-height:300px;overflow:auto;z-index:100}
+#oto-log{white-space:pre-wrap;max-height:240px;overflow:auto;font-family:monospace;font-size:12px;padding:6px;border:1px solid rgba(128,128,128,.3)}
+.oto-ok{color:#3c3}.oto-bad{color:#e55}
+</style>
+
+<div markdown="1">
+_(Status)_:
+: <span id="oto-state">…</span> <button type="button" id="oto-open" onclick="window.open(this.getAttribute('data-url'),'_blank')" style="display:none">_(Open WebUI)_</button>
+
+_(Sonos speakers)_:
+: <span id="oto-rooms">…</span>
+
+_(Music)_:
+: <span id="oto-lib">…</span>
+
+&nbsp;
+: <button type="button" onclick="otoDo('restart')">_(Restart)_</button><button type="button" onclick="otoDo('stop')">_(Stop)_</button><button type="button" onclick="otoDo('rescan')">_(Rescan music and update the Sonos library)_</button>
+</div>
+
+<form markdown="1" id="oto-form" onsubmit="return otoSave()">
+
+_(Run Otogakure)_:
+: <select name="SERVICE"><?=mk_option($oto['SERVICE'], 'enable', _('Yes'))?><?=mk_option($oto['SERVICE'], 'disable', _('No'))?></select>
+
+_(Web page port)_:
+: <input type="number" name="PORT" min="1024" max="65535" value="<?=$h($oto['PORT'])?>" style="width:100px">
+
+<blockquote class="inline_help">Otogakure's web page is at this NAS's address and this port, like Plex's 32400.</blockquote>
+
+_(Music folder)_:
+: <input type="text" name="MUSIC_PATH" value="<?=$h($oto['MUSIC_PATH'])?>" style="width:360px">
+
+<blockquote class="inline_help">The folder with your music, inside a share (for example /mnt/user/Music). The Sonos speakers read the files from this share themselves. Used only while there are no profiles; with profiles, each profile's folder is its music.</blockquote>
+
+_(NAS address for the speakers)_:
+: <input type="text" name="SHARE_HOST" value="<?=$h($oto['SHARE_HOST'])?>" placeholder="automatic" style="width:200px">
+
+<blockquote class="inline_help">Leave empty to use this NAS's own IP address.</blockquote>
+
+_(Speakers' login: user)_:
+: <input type="text" name="SMB_USER" value="<?=$h($oto['SMB_USER'])?>" style="width:200px" autocomplete="off">
+
+_(Speakers' login: password)_:
+: <input type="password" name="SMB_PASS" value="" placeholder="<?=$oto['SMB_PASS'] !== '' ? _('saved (leave empty to keep)') : _('not set')?>" style="width:200px" autocomplete="new-password">
+
+<blockquote class="inline_help">A user that can read the music share (Users tab; give it read-only access to the share). The speakers log in with it to read the music, as they do when a music library is added in the Sonos app. It is handed to the speakers encrypted.</blockquote>
+
+&nbsp;
+: <input type="submit" value="_(Apply)_"><input type="button" value="_(Done)_" onclick="done()">
+</form>
+
+<div markdown="1">
+### _(Profiles)_
+
+<blockquote class="inline_help">Each profile is one person's music: their own folder, playlists and search. Folders no profile uses are ignored. When the voice assistant isn't told whose music, it asks "Which music profile?".</blockquote>
+</div>
+<table id="oto-prof"><thead><tr><td>_(Name)_</td><td>_(Music folder)_</td><td></td></tr></thead><tbody></tbody></table>
+<p><button type="button" onclick="otoProfAdd()">_(Add profile)_</button><button type="button" onclick="otoProfSave()">_(Save profiles)_</button> <span id="oto-prof-msg"></span></p>
+
+<div markdown="1">
+### _(Web page sign-in)_
+
+_(Password)_:
+: <input type="password" id="oto-wp" style="width:200px" autocomplete="new-password"> <button type="button" onclick="otoPass(false)">_(Set password)_</button><button type="button" onclick="otoPass(true)">_(Turn password off)_</button> <span id="oto-haspass"></span>
+
+<blockquote class="inline_help">Locked out of Otogakure's web page? Set a new password or turn it off here.</blockquote>
+
+### _(Voice assistant access)_
+
+_(API token)_:
+: <input type="text" id="oto-token" readonly style="width:420px;font-family:monospace"> <button type="button" onclick="otoToken(false)">_(New token)_</button><button type="button" onclick="otoToken(true)">_(No token)_</button>
+
+<blockquote class="inline_help">Home Assistant (Sharingan) uses this token to control Otogakure. With no token, anything on your network can use the tools.</blockquote>
+
+### _(Log)_
+</div>
+<div id="oto-log"></div>
+
+<script>
+function otoPost(d, cb){ d.csrf_token = csrf_token; $.post('/plugins/otogakure/include/action.php', d, function(r){ if(!r.ok && r.error) swal('Otogakure', r.error, 'error'); if(cb) cb(r); otoStatus(); }, 'json'); }
+function otoDo(a){ otoPost({do:a}); }
+function otoSave(){ var d = {do:'save'}; $('#oto-form').serializeArray().forEach(function(f){ d[f.name] = f.value; });
+  otoPost(d, function(r){ if(r.ok) $('#oto-form [name=SMB_PASS]').val('').attr('placeholder','saved (leave empty to keep)'); }); return false; }
+function otoPass(off){ otoPost({do:'webpass', password: off ? '' : $('#oto-wp').val()}, function(){ $('#oto-wp').val(''); }); }
+function otoToken(clear){ otoPost({do:'token', clear: clear ? 1 : ''}); }
+function otoProfRow(p){
+  var tr = $('<tr><td><input type="text" class="name" placeholder="name"></td>' +
+    '<td><input type="text" class="folder" placeholder="/mnt/user/..." autocomplete="off" spellcheck="false" data-pickroot="/mnt/user/" data-picktop="/mnt/user/" data-pickfilter="HIDE_FILES_FILTER" data-pickfolders="true"></td>' +
+    '<td><button type="button" class="browse">_(Browse)_</button><button type="button" class="del">_(Delete)_</button></td></tr>');
+  tr.find('.name').val(p.name || ''); tr.find('.folder').val(p.folder || '');
+  $('#oto-prof tbody').append(tr);
+  var f = tr.find('.folder');
+  f.fileTreeAttach(null, null, function(folder){ f.val(folder.replace(/\/$/, '')).change(); });
+  f.click(function(){ var tree = f.next('.fileTree'); setTimeout(function(){ tree.offset({left: f.offset().left, top: f.offset().top + f.outerHeight() + 2}); }, 0); });
+  tr.find('.browse').click(function(e){ e.stopPropagation(); f.click(); });
+  tr.find('.del').click(function(){ tr.remove(); $('#oto-prof-msg').text('_(Not saved yet)_'); });
+}
+function otoProfAdd(){ otoProfRow({}); $('#oto-prof-msg').text('_(Not saved yet)_'); }
+function otoProfLoad(){
+  $.post('/plugins/otogakure/include/action.php', {do:'profiles', csrf_token: csrf_token}, function(r){
+    $('#oto-prof tbody').empty(); (r.profiles || []).forEach(otoProfRow); $('#oto-prof-msg').text('');
+  }, 'json');
+}
+function otoProfSave(){
+  var list = $('#oto-prof tbody tr').map(function(){ return {name: $(this).find('.name').val(), folder: $(this).find('.folder').val()}; }).get();
+  otoPost({do:'profiles_save', profiles: JSON.stringify(list)}, function(r){ if(r.ok){ otoProfLoad(); $('#oto-prof-msg').text('_(Saved; rescanning music)_'); } });
+}
+function otoStatus(){
+  $.post('/plugins/otogakure/include/action.php', {do:'status', csrf_token: csrf_token}, function(r){
+    $('#oto-state').html(r.running ? '<span class="oto-ok">running</span>' : '<span class="oto-bad">stopped</span>');
+    $('#oto-open').attr('data-url', r.url).toggle(!!r.running);
+    var s = r.status || {};
+    $('#oto-rooms').text(s.rooms ? (s.rooms.length ? s.rooms.map(function(x){ return x.name + ' (' + (x.model||'Sonos') + ')'; }).join(', ') : 'none found') : '-');
+    var pt = s.profileTracks || {}, names = Object.keys(pt).filter(function(k){ return k; });
+    $('#oto-lib').text(s.tracks !== undefined ? s.tracks + ' songs' + (s.scanning ? ' (scanning)' : '') +
+      (names.length ? ' (' + names.map(function(k){ return k + ': ' + pt[k]; }).join(', ') + ')' : ' in ' + s.musicPath) + '; Sonos library: ' + s.share : '-');
+    $('#oto-haspass').text(r.hasPass ? 'a password is set' : 'no password');
+    $('#oto-token').val(r.token || '');
+    $('#oto-log').text(r.log || '');
+  }, 'json');
+}
+$(otoStatus); $(otoProfLoad); setInterval(otoStatus, 5000);
+</script>
