@@ -2,16 +2,19 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "otogakure">
 <!ENTITY author    "f3bandit">
-<!ENTITY version   "2026.12.15">
+<!ENTITY version   "2026.12.16">
 <!ENTITY github    "f3bandit/unraid-otogakure">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/otogakure.plg">
 <!ENTITY pkgURL    "https://github.com/&github;/releases/download/&version;/&name;-&version;.txz">
-<!ENTITY pkgSHA    "ddb8bc2dc77e86cb6852f3fd22decee2558ccd4fa72f3b7fbc6d7a47750a533e">
+<!ENTITY pkgSHA    "cb3ed285e6f5330d1e05b31fa9ee93c3dc8ed199ae6c1c560c7c60c1cc591392">
 <!ENTITY pkg       "/boot/config/plugins/&name;">
 ]>
 <PLUGIN name="&name;" author="&author;" version="&version;" min="7.0.0" pluginURL="&pluginURL;" support="https://github.com/&github;/issues">
 
 <CHANGES>
+### 2026.12.16
+- Embeddable in a dashboard iframe: the session and profile cookies are now SameSite=None; Secure; Partitioned (CHIPS), so sign-in and profile switching work when Otogakure runs inside another page (e.g. a Home Assistant dashboard).
+
 ### 2026.12.15
 - First release: plays the music on your NAS on your Sonos speakers from its own web page (HTTPS with
   Unraid's certificate), through the speakers' own queue and music library as the Sonos app does.

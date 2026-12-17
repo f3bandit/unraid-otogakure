@@ -127,7 +127,7 @@ function ask(title,label,val,ok){modal(title,`<label class="path">${esc(label)}<
 function confirmBox(title,text,ok){modal(title,`<p style="margin:0;color:var(--dim)">${esc(text)}</p>`,[['Cancel',closeModal,'g'],['Delete',()=>{closeModal();ok()},'d']])}
 
 /* ---- profiles ---- */
-function setProfile(p){profile=p;document.cookie='otoProfile='+encodeURIComponent(p)+';path=/;max-age=31536000;samesite=lax;secure';paintProfiles();info();
+function setProfile(p){profile=p;document.cookie='otoProfile='+encodeURIComponent(p)+';path=/;max-age=31536000;samesite=none;secure;partitioned';paintProfiles();info();
  const back={album:'albums',artist:'artists',playlist:'playlists',genre:'genres',choose:'albums',search:'albums'};show(back[view]||view)}
 function paintProfiles(){const pt=status.profileTracks||{};
  $('#profnav').innerHTML=profiles.length?'<h4>Profiles</h4>'+profiles.map((p,i)=>`<button class="${p.name==profile?'on':''}" onclick="setProfile(profiles[${i}].name)">${esc(p.name)}<span class="c">${pt[p.name]||0}</span></button>`).join(''):''}
@@ -231,7 +231,7 @@ function paintSettings(){$('#main').innerHTML=`<div class="top"><h2>Settings</h2
  <button class="btn g" onclick="edit.push({name:'',folder:''});paintSettings()">Add profile</button><button class="btn" onclick="saveProfiles()">Save profiles</button></div>
  <div class="set"><h3>Locked out or need more?</h3><p>The web page password, port, the speakers' login and the voice assistant token are in Unraid: Settings, Utilities, Otogakure.</p></div>`}
 async function saveProfiles(){const r=await api('/api/profiles',edit);profiles=r;if(!profiles.find(p=>p.name==profile))profile=profiles.length==1?profiles[0].name:'';
- if(profile)document.cookie='otoProfile='+encodeURIComponent(profile)+';path=/;max-age=31536000;samesite=lax;secure';
+ if(profile)document.cookie='otoProfile='+encodeURIComponent(profile)+';path=/;max-age=31536000;samesite=none;secure;partitioned';
  toast('Profiles saved; rescanning music');setTimeout(loadStatus,2500);paintProfiles();settings()}
 async function pickFolder(i,path){const start=path||edit[i].folder||'/mnt/user';let d;try{d=await api('/api/folders?path='+encodeURIComponent(start))}catch(e){if(start!='/mnt/user')return pickFolder(i,'/mnt/user');return}
  window._pf=d;modal('Pick a music folder',`<div class="path">${esc(d.path)}</div>${d.parent&&d.path!='/mnt/user'?`<div class="pick" onclick="pickFolder(${i},_pf.parent)">&#8617; Up</div>`:''}

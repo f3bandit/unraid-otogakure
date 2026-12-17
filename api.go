@@ -76,7 +76,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 	c := getCfg()
 	if r.Method == "POST" {
 		if c.WebPassHash == "" || subtle.ConstantTimeCompare([]byte(hashPass(r.FormValue("password"))), []byte(c.WebPassHash)) == 1 {
-			http.SetCookie(w, &http.Cookie{Name: "oto", Value: sessionValue(c), Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 86400 * 30})
+			http.SetCookie(w, &http.Cookie{Name: "oto", Value: sessionValue(c), Path: "/", HttpOnly: true, SameSite: http.SameSiteNoneMode, Secure: true, Partitioned: true, MaxAge: 86400 * 30})
 			http.Redirect(w, r, "/", http.StatusFound)
 			return
 		}
