@@ -341,6 +341,11 @@ func (a *App) queue(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) rescan(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", http.MethodPost)
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "use POST"})
+		return
+	}
 	go a.refresh(true)
 	writeJSON(w, 200, map[string]string{"status": "scanning"})
 }
@@ -392,9 +397,13 @@ func (a *App) art(w http.ResponseWriter, r *http.Request) {
 		m, err := tag.ReadFrom(f)
 		f.Close()
 		if err == nil && m.Picture() != nil {
-			w.Header().Set("Content-Type", m.Picture().MIMEType)
-			w.Write(m.Picture().Data)
-			return
+			// The type comes from the bytes, not from the file's tag: a tag can say text/html.
+			if ct := http.DetectContentType(m.Picture().Data); strings.HasPrefix(ct, "image/") {
+				w.Header().Set("Content-Type", ct)
+				w.Header().Set("X-Content-Type-Options", "nosniff")
+				w.Write(m.Picture().Data)
+				return
+			}
 		}
 	}
 	if p := folderArt(filepath.Dir(full)); p != "" {

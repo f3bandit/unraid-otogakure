@@ -72,7 +72,7 @@ switch ($_POST['do'] ?? '') {
   case 'webpass':
     $p = $_POST['password'] ?? '';
     if ($p !== '' && strlen($p) < 6) bad('Use at least 6 characters, or leave it empty to turn the password off.');
-    $c['WEB_PASS_HASH'] = $p === '' ? '' : trim(sh("$plg/bin/otogakure -hash " . escapeshellarg($p)));
+    $c['WEB_PASS_HASH'] = $p === '' ? '' : hash('sha256', 'otogakure:' . $p);   // same as hashPass in config.go
     cfg_write($c); sh("$rc reload");
     ok();
   case 'token':
