@@ -4,7 +4,9 @@
 package main
 
 import (
+	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -13,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dhowden/tag"
@@ -311,13 +314,67 @@ func (a *App) control(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, s.Now(room))
 }
 
+// now: what plays in a room. With ?since=<rev> (the "rev" of an earlier answer) and ?wait=<seconds> (at most 30) it
+// answers only once something changed, or when the wait is over: an app (an Echo Show's music page) hears a pause, a
+// new song, the volume or a seek at once without asking every second itself. "rev" changes with everything but the
+// position moving on as it plays; a seek, or the position jumping, changes it too.
 func (a *App) now(w http.ResponseWriter, r *http.Request) {
 	room, err := a.room(r, "")
 	if err != nil {
 		fail(w, err)
 		return
 	}
-	writeJSON(w, 200, a.sonos.Now(room))
+	q := r.URL.Query()
+	since := q.Get("since")
+	wait, _ := strconv.Atoi(q.Get("wait"))
+	if wait > 30 {
+		wait = 30
+	}
+	n := a.sonos.Now(room)
+	n.Rev = nowRev(n)
+	end := time.Now().Add(time.Duration(wait) * time.Second)
+	for since != "" && n.Rev == since && time.Now().Before(end) {
+		select {
+		case <-r.Context().Done(): // the app went away
+			return
+		case <-time.After(time.Second):
+		}
+		n = a.sonos.Now(room)
+		n.Rev = nowRev(n)
+	}
+	writeJSON(w, 200, n)
+}
+
+// nowRev: a short word for what NowPlaying says, but its position as it moves on: the position counts only as where
+// it would have been, so a seek or a song restarting changes it (a jump of more than 3 s from the time gone by).
+func nowRev(n NowPlaying) string {
+	start := 0 // where the song started, in seconds of the clock (playing), or the position itself (paused, stopped)
+	if n.State == "playing" {
+		start = int(time.Now().Unix()) - n.Position
+	} else {
+		start = n.Position
+	}
+	revMu.Lock()
+	defer revMu.Unlock()
+	if p, ok := revStart[n.Room]; ok && n.State == "playing" && abs(p-start) <= 3 {
+		start = p // the same song moving on, within the clock's jitter
+	}
+	revStart[n.Room] = start
+	h := sha256.Sum256([]byte(fmt.Sprintf("%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%t|%s|%s|%s|%d", n.Room, n.State, n.Title, n.Artist, n.Album, n.Art,
+		n.Duration, n.Track, n.Queue, n.Volume, n.Muted, n.Shuffle, n.Repeat, n.Source, start)))
+	return hex.EncodeToString(h[:6])
+}
+
+var (
+	revMu    sync.Mutex
+	revStart = map[string]int{}
+)
+
+func abs(x int) int {
+	if x < 0 {
+		return -x
+	}
+	return x
 }
 
 func (a *App) queue(w http.ResponseWriter, r *http.Request) {

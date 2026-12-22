@@ -104,6 +104,32 @@ with the tool's arguments). Make an **API token** on the Unraid settings page an
 `Authorization: Bearer <token>`. When there are profiles and a request doesn't say whose music, the answer is
 "which profile?", so the assistant can ask.
 
+### Echo Show (Rinnegan)
+
+An Echo Show running Rinnegan can use Otogakure as its music player: the
+Show's music page and its pull-down **Music** button then show what plays on your Sonos, with its controls, queue,
+albums, artists, playlists and search. On the Echo's settings page, open **Music & Bluetooth › Otogakure ›
+Connect…**, give Otogakure's address (the `https://…myunraid.net:8383` one this page opens at) and an **API token**
+from the Unraid settings page. Then choose **Screen › Music player › Otogakure – <room>** and, with profiles,
+**Otogakure profile**.
+
+### For other apps
+
+Everything the web page does goes through a JSON API on the same port. Send the **API token** as
+`Authorization: Bearer <token>`.
+
+| Request | What it does |
+|---|---|
+| `GET /api/status` | Rooms (Sonos speakers), profiles, track count, scan state |
+| `GET /api/now?room=<room>` | What plays: state, title, artist, album, art, position and duration (s), queue position and length, volume, mute, shuffle, repeat, source, and `rev` |
+| `GET /api/now?room=<room>&since=<rev>&wait=<s>` | The same, answered once anything changes (or after `wait` seconds, at most 30): `rev` changes with everything but the position moving on, so a seek changes it too |
+| `POST /api/control` | `{"room", "action": "play\|pause\|next\|previous\|stop\|clear\|volume\|mute\|mode\|seek\|track\|remove", "value", "shuffle", "repeat"}` |
+| `POST /api/play` | `{"room", "ids": [track ids], "mode": "now\|next\|add", "shuffle"}` |
+| `GET /api/queue?room=<room>` | The room's queue |
+| `GET /api/albums`, `/api/artists`, `/api/tracks?album=&artist=`, `/api/search?q=&kind=` | The library (add `profile=<name>` when there are profiles) |
+| `GET /api/playlists`, `GET /api/playlist?id=`, `POST /api/playlist` `{"do": "play", "id", "room", "mode", "shuffle"}` | Playlists |
+| `GET /art/<track id>` | A track's cover (no sign-in) |
+
 ## Where things are kept
 
 - Settings: `/boot/config/plugins/otogakure/otogakure.cfg`

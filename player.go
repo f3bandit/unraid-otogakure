@@ -232,6 +232,7 @@ type NowPlaying struct {
 	Shuffle  string `json:"shuffle"`
 	Repeat   string `json:"repeat"`
 	Source   string `json:"source"` // queue, or another source (TV, radio, line-in) playing on the speaker
+	Rev      string `json:"rev,omitempty"` // (api.go's /api/now) changes when anything but the position moving on does
 }
 
 var reDidl = map[string]*regexp.Regexp{
