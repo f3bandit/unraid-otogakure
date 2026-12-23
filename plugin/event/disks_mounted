@@ -1,0 +1,5 @@
+#!/bin/bash
+# The array's disks and user shares are mounted: start Otogakure, unless it's turned off in its settings.
+grep -q '^SERVICE="disable"' /boot/config/plugins/otogakure/otogakure.cfg 2>/dev/null && exit 0
+/usr/local/emhttp/plugins/otogakure/scripts/rc.otogakure start >/dev/null 2>&1
+exit 0

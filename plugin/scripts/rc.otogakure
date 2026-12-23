@@ -6,9 +6,23 @@ log=/var/log/otogakure.log
 
 pids() { pgrep -f "^$bin\$" ; }
 
+# Otogakure's data and music live on the array (/mnt/user/...). Before the array is started that path is
+# plain RAM: writing there makes a folder that stops Unraid from mounting the user shares. So it only starts
+# once the disks holding its data folder are mounted; event/disks_mounted starts it then.
+ready() {
+  local cfg=/boot/config/plugins/otogakure/otogakure.cfg d
+  d=$(sed -n 's/^DATA_DIR="\(.*\)"$/\1/p' "$cfg" 2>/dev/null)
+  [ -n "$d" ] || d=$(sed -n 's/^DATA_DIR="\(.*\)"$/\1/p' /usr/local/emhttp/plugins/otogakure/default.cfg)
+  case "$d" in
+    /mnt/*/*) mountpoint -q "/mnt/$(echo "$d" | cut -d/ -f3)" ;;
+    *) true ;;
+  esac
+}
+
 case "$1" in
   start)
     if [ -n "$(pids)" ]; then echo "Otogakure is already running"; exit 0; fi
+    if ! ready; then echo "Otogakure waits for the array: it starts when the disks are mounted"; exit 0; fi
     nohup "$bin" >>"$log" 2>&1 </dev/null &
     sleep 1
     if [ -n "$(pids)" ]; then echo "Otogakure started"; else echo "Otogakure did not start; see $log"; exit 1; fi

@@ -2,16 +2,20 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "otogakure">
 <!ENTITY author    "f3bandit">
-<!ENTITY version   "2026.12.16">
+<!ENTITY version   "2026.12.22">
 <!ENTITY github    "f3bandit/unraid-otogakure">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/otogakure.plg">
 <!ENTITY pkgURL    "https://github.com/&github;/releases/download/&version;/&name;-&version;.txz">
-<!ENTITY pkgSHA    "cb3ed285e6f5330d1e05b31fa9ee93c3dc8ed199ae6c1c560c7c60c1cc591392">
+<!ENTITY pkgSHA    "8aec9b6e831ab7faa3cdceefbf958f4760c198c7f01c493e27b87fb537966520">
 <!ENTITY pkg       "/boot/config/plugins/&name;">
 ]>
 <PLUGIN name="&name;" author="&author;" version="&version;" min="7.0.0" pluginURL="&pluginURL;" support="https://github.com/&github;/issues">
 
 <CHANGES>
+### 2026.12.22
+- Otogakure now waits for the array: it starts once the disks and user shares are mounted and stops before the array stops. Starting at boot before the array wrote into /mnt/user while it was still in memory, which stopped Unraid from mounting the user shares.
+- Live now playing for apps: /api/now answers as soon as the song, pause, position or volume changes (used by the Echo Show's music page).
+
 ### 2026.12.16
 - Embeddable in a dashboard iframe: the session and profile cookies are now SameSite=None; Secure; Partitioned (CHIPS), so sign-in and profile switching work when Otogakure runs inside another page (e.g. a Home Assistant dashboard).
 
