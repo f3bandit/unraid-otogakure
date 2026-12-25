@@ -33,6 +33,9 @@ account or a streaming service.
 - **Playlists**: create (also from the queue), play, shuffle, rename, delete, add to, remove from and reorder.
 - **Hi-res FLAC** above what Sonos plays (24-bit/48 kHz) is converted during the music scan to 24-bit/48 kHz
   (or 44.1 kHz) FLAC and played from that copy.
+- **Covers ready to show**: every song's cover (embedded, or the album folder's cover file) is kept as a JPEG of at
+  most 800 px in Otogakure's data folder, made after each music scan, so the web page, the speakers and the Echo Shows
+  get it straight away. Songs of one album share one file; the music files are never changed.
 - **Missing years and genres** filled in from MusicBrainz. Only confident matches are used, a song's own tags always
   win, and a wrong match can be fixed on the album's page.
 - **Plays the way the Sonos app does**: your music folder is added to the speakers' own music library, and songs go
@@ -128,12 +131,12 @@ Everything the web page does goes through a JSON API on the same port. Send the 
 | `GET /api/queue?room=<room>` | The room's queue |
 | `GET /api/albums`, `/api/artists`, `/api/tracks?album=&artist=`, `/api/search?q=&kind=` | The library (add `profile=<name>` when there are profiles) |
 | `GET /api/playlists`, `GET /api/playlist?id=`, `POST /api/playlist` `{"do": "play", "id", "room", "mode", "shuffle"}` | Playlists |
-| `GET /art/<track id>` | A track's cover (no sign-in) |
+| `GET /art/<track id>` | A track's cover, as a JPEG of at most 800 px (no sign-in) |
 
 ## Where things are kept
 
 - Settings: `/boot/config/plugins/otogakure/otogakure.cfg`
-- Music index, playlists, profiles, converted hi-res copies and album info: `/mnt/user/appdata/otogakure`
+- Music index, playlists, profiles, converted hi-res copies, covers and album info: `/mnt/user/appdata/otogakure`
 - Log: `/var/log/otogakure.log` (also shown on the Unraid settings page)
 
 ## Support

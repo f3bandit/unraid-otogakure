@@ -147,7 +147,8 @@ func (a *App) status(w http.ResponseWriter, r *http.Request) {
 		counts[t.Profile]++
 	}
 	writeJSON(w, 200, map[string]any{"rooms": a.sonos.Rooms(), "tracks": n, "scanning": scanning, "lastScan": last,
-		"share": a.share, "musicPath": c.MusicPath, "profiles": profStore.List(), "profileTracks": counts})
+		"share": a.share, "musicPath": c.MusicPath, "profiles": profStore.List(), "profileTracks": counts,
+		"art": a.artStatus()})
 }
 
 func (a *App) albums(w http.ResponseWriter, r *http.Request) {
@@ -414,6 +415,7 @@ func (a *App) refresh(reindex bool) {
 	a.lib.applyInfo()
 	go a.prepareHiRes()
 	go a.enrich()
+	go a.cacheArt()
 	var sts []string
 	failed := false
 	for folder := range rs {
@@ -436,15 +438,22 @@ func (a *App) refresh(reindex bool) {
 	}
 }
 
-// art serves a track's cover (embedded, or the album folder's cover file). The speakers fetch it.
+// art serves a track's cover (embedded, or the album folder's cover file), from the cache of ready-made covers
+// (artcache.go). The speakers and the Echo Shows fetch it.
 func (a *App) art(w http.ResponseWriter, r *http.Request) {
 	t := a.lib.Get(strings.TrimPrefix(r.URL.Path, "/art/"))
 	if t == nil {
 		http.NotFound(w, r)
 		return
 	}
-	full := t.File()
 	w.Header().Set("Cache-Control", "max-age=86400")
+	if p := artCached(t); p != "" {
+		w.Header().Set("Content-Type", "image/jpeg")
+		http.ServeFile(w, r, p)
+		return
+	}
+	// a picture the cache couldn't read: as it is stored
+	full := t.File()
 	if f, err := os.Open(full); err == nil {
 		m, err := tag.ReadFrom(f)
 		f.Close()

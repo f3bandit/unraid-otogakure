@@ -5,6 +5,7 @@ go 1.23.2
 require (
 	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8
 	github.com/mewkiz/flac v1.0.14
+	golang.org/x/image v0.23.0
 )
 
 require (
