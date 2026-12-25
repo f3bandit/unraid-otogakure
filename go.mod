@@ -1,11 +1,11 @@
 module github.com/f3bandit/otogakure
 
-go 1.23.2
+go 1.25.0
 
 require (
 	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8
 	github.com/mewkiz/flac v1.0.14
-	golang.org/x/image v0.23.0
+	golang.org/x/image v0.41.0
 )
 
 require (
